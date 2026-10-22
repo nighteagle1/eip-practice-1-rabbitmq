@@ -1,0 +1,53 @@
+x-brigade: &brigade
+  build: ./brigade
+  environment: &brigade-env
+    RABBITMQ_HOST: rabbitmq
+    QUEUE: repair-requests
+  depends_on:
+    rabbitmq:
+      condition: service_healthy
+  restart: unless-stopped
+
+services:
+  rabbitmq:
+    image: rabbitmq:3-management
+    ports:
+      - "5672:5672"   # AMQP
+      - "15672:15672" # management UI (guest/guest)
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_running"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  dispatcher:
+    build: ./dispatcher
+    container_name: dispatcher
+    environment:
+      RABBITMQ_HOST: rabbitmq
+      QUEUE: repair-requests
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    restart: unless-stopped
+
+  brigade-1:
+    <<: *brigade
+    container_name: brigade-1
+    environment:
+      <<: *brigade-env
+      BRIGADE_NAME: Бригада-1
+
+  brigade-2:
+    <<: *brigade
+    container_name: brigade-2
+    environment:
+      <<: *brigade-env
+      BRIGADE_NAME: Бригада-2
+
+  brigade-3:
+    <<: *brigade
+    container_name: brigade-3
+    environment:
+      <<: *brigade-env
+      BRIGADE_NAME: Бригада-3

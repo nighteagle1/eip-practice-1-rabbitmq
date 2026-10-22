@@ -1,0 +1,53 @@
+x-department: &department
+  build: ./department
+  depends_on:
+    rabbitmq:
+      condition: service_healthy
+  restart: unless-stopped
+
+services:
+  rabbitmq:
+    image: rabbitmq:3-management
+    ports:
+      - "5672:5672"   # AMQP
+      - "15672:15672" # management UI (guest/guest)
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_running"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  trading:
+    build: ./trading
+    container_name: trading
+    environment:
+      RABBITMQ_HOST: rabbitmq
+      EXCHANGE: oil-price
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    restart: unless-stopped
+
+  accounting:
+    <<: *department
+    container_name: accounting
+    environment:
+      RABBITMQ_HOST: rabbitmq
+      EXCHANGE: oil-price
+      DEPARTMENT: accounting
+
+  oil-depot:
+    <<: *department
+    container_name: oil-depot
+    environment:
+      RABBITMQ_HOST: rabbitmq
+      EXCHANGE: oil-price
+      DEPARTMENT: oil-depot
+
+  analytics:
+    <<: *department
+    container_name: analytics
+    environment:
+      RABBITMQ_HOST: rabbitmq
+      EXCHANGE: oil-price
+      DEPARTMENT: analytics
