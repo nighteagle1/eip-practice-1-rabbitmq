@@ -1,0 +1,54 @@
+x-app: &app
+  environment: &app-env
+    RABBITMQ_HOST: rabbitmq
+  depends_on:
+    rabbitmq:
+      condition: service_healthy
+  restart: unless-stopped
+
+services:
+  rabbitmq:
+    image: rabbitmq:3-management
+    ports:
+      - "5672:5672"   # AMQP
+      - "15672:15672" # management UI (guest/guest)
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_running"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  initiator:
+    <<: *app
+    build: ./initiator
+
+  splitter:
+    <<: *app
+    build: ./splitter
+
+  router:
+    <<: *app
+    build: ./router
+
+  drilling-estimator:
+    <<: *app
+    build: ./drilling-estimator
+
+  electrical-estimator:
+    <<: *app
+    build: ./electrical-estimator
+
+  logistics-estimator:
+    <<: *app
+    build: ./logistics-estimator
+
+  aggregator:
+    <<: *app
+    build: ./aggregator
+    environment:
+      <<: *app-env
+      AGGREGATION_TIMEOUT: "15"
+
+  monitor:
+    <<: *app
+    build: ./monitor
